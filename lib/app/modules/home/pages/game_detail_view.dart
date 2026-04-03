@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:x7ero_games/app/data/ads/adsmanager.dart';
 import 'package:x7ero_games/app/modules/home/GameModel.dart';
 import 'package:x7ero_games/app/modules/home/pages/favorites_service.dart';
 import 'package:x7ero_games/app/modules/home/pages/game_player_view.dart';
@@ -7,6 +9,35 @@ import 'package:x7ero_games/app/modules/home/pages/game_player_view.dart';
 class GameDetailView extends StatelessWidget {
   final GameModel game;
   const GameDetailView({super.key, required this.game});
+
+  // ── Share helper ──────────────────────────────────────────────────────────
+  void _shareGame() {
+    final text =
+        '🎮 Check out "${game.title}" on X7ERO Games!\n${game.playgamaGameUrl}';
+    Clipboard.setData(ClipboardData(text: text));
+    Get.snackbar(
+      'Link Copied!',
+      'Share "${game.title}" with your friends 🎮',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: const Color(0xFF1A1A2E),
+      colorText: Colors.white,
+      icon: const Icon(Icons.share_rounded, color: Color(0xFF7C3AED)),
+      duration: const Duration(seconds: 2),
+      margin: const EdgeInsets.all(14),
+      borderRadius: 12,
+    );
+  }
+
+  // ── Play with interstitial ─────────────────────────────────────────────────
+  void _onPlayTapped() {
+    AdsManager.to.showInterstitialThen(() {
+      Get.to(
+        () => GamePlayerView(game: game),
+        transition: Transition.downToUp,
+        duration: const Duration(milliseconds: 300),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,21 +57,26 @@ class GameDetailView extends StatelessWidget {
                   const SizedBox(height: 14),
                   _buildPlatformBadges(),
                   const SizedBox(height: 20),
-                  _buildPlayButton(),
+                  _buildActionRow(),
                   const SizedBox(height: 24),
-                  _buildSectionTitle('About'),
-                  const SizedBox(height: 8),
-                  _buildTextBlock(game.description),
-                  const SizedBox(height: 20),
-                  _buildSectionTitle('How to Play'),
-                  const SizedBox(height: 8),
-                  _buildTextBlock(game.howToPlayText),
-                  const SizedBox(height: 20),
-                  _buildSectionTitle('Genres'),
-                  const SizedBox(height: 8),
-                  _buildGenreTags(),
-                  const SizedBox(height: 20),
-                  _buildInfoGrid(),
+                  if (game.description.isNotEmpty) ...[
+                    _buildSectionTitle('About'),
+                    const SizedBox(height: 8),
+                    _buildTextBlock(game.description),
+                    const SizedBox(height: 20),
+                  ],
+                  if (game.howToPlayText.isNotEmpty) ...[
+                    _buildSectionTitle('How to Play'),
+                    const SizedBox(height: 8),
+                    _buildTextBlock(game.howToPlayText),
+                    const SizedBox(height: 20),
+                  ],
+                  if (game.genres.isNotEmpty) ...[
+                    _buildSectionTitle('Genres'),
+                    const SizedBox(height: 8),
+                    _buildGenreTags(),
+                    const SizedBox(height: 20),
+                  ],
                   const SizedBox(height: 50),
                 ],
               ),
@@ -73,7 +109,7 @@ class GameDetailView extends StatelessWidget {
         ),
       ),
       actions: [
-        // ── Dynamic Favorite Heart Button ──────────────────────────────────
+        // ── Dynamic favourite heart (top-right hero) ──────────────────────
         Obx(() {
           final isFav = FavoritesService.to.isFavorite(game.id);
           return GestureDetector(
@@ -119,18 +155,11 @@ class GameDetailView extends StatelessWidget {
                   ? Image.network(
                       game.banner,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        color: const Color(0xFF1A1A2E),
-                        child: const Center(
-                          child: Icon(
-                            Icons.games_rounded,
-                            color: Color(0xFF7C3AED),
-                            size: 60,
-                          ),
-                        ),
-                      ),
+                      loadingBuilder: (_, child, progress) =>
+                          progress == null ? child : _bannerShimmer(),
+                      errorBuilder: (_, __, ___) => _bannerPlaceholder(),
                     )
-                  : Container(color: const Color(0xFF1A1A2E)),
+                  : _bannerPlaceholder(),
             ),
             Positioned.fill(
               child: Container(
@@ -154,6 +183,23 @@ class GameDetailView extends StatelessWidget {
     );
   }
 
+  Widget _bannerShimmer() => Container(
+    color: const Color(0xFF1A1A2E),
+    child: const Center(
+      child: CircularProgressIndicator(
+        color: Color(0xFF7C3AED),
+        strokeWidth: 2,
+      ),
+    ),
+  );
+
+  Widget _bannerPlaceholder() => Container(
+    color: const Color(0xFF1A1A2E),
+    child: const Center(
+      child: Icon(Icons.games_rounded, color: Color(0xFF7C3AED), size: 60),
+    ),
+  );
+
   // ─── TITLE ROW ────────────────────────────────────────────────────────────
   Widget _buildTitleRow() {
     return Row(
@@ -168,6 +214,8 @@ class GameDetailView extends StatelessWidget {
                 ? Image.network(
                     game.thumbnail,
                     fit: BoxFit.cover,
+                    loadingBuilder: (_, child, progress) =>
+                        progress == null ? child : _thumbShimmer(),
                     errorBuilder: (_, __, ___) =>
                         Container(color: const Color(0xFF1A1A2E)),
                   )
@@ -189,8 +237,7 @@ class GameDetailView extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                game.primaryGenre[0].toUpperCase() +
-                    game.primaryGenre.substring(1),
+                game.primaryGenre,
                 style: const TextStyle(color: Color(0xFF9999BB), fontSize: 13),
               ),
               const SizedBox(height: 6),
@@ -218,51 +265,93 @@ class GameDetailView extends StatelessWidget {
     );
   }
 
-  // ─── PLATFORM BADGES ──────────────────────────────────────────────────────
+  Widget _thumbShimmer() => Container(color: const Color(0xFF1A1A2E));
+
+  // ─── PLATFORM BADGES — Flutter Icons ──────────────────────────────────────
   Widget _buildPlatformBadges() {
-    final badges = <String>[];
-    if (game.mobileReady.contains('For Android')) badges.add('🤖 Android');
-    if (game.mobileReady.contains('For IOS')) badges.add('🍎 iOS');
-    if (game.mobileReady.contains('For Desktop')) badges.add('🖥️ Desktop');
-    if (game.hasVideo) badges.add('🎬 Video');
-    if (game.hasPurchases) badges.add('💎 In-App');
+    // Each badge: { icon: IconData, label: String, color: Color }
+    final badges = <Map<String, dynamic>>[];
+
+    if (game.mobileReady.contains('For Android')) {
+      badges.add({
+        'icon': Icons.android_rounded,
+        'label': 'Android',
+        'color': const Color(0xFF3DDC84),
+      });
+    }
+    if (game.mobileReady.contains('For IOS')) {
+      badges.add({
+        'icon': Icons.apple_rounded,
+        'label': 'iOS',
+        'color': const Color(0xFFAAAAAA),
+      });
+    }
+    if (game.mobileReady.contains('For Desktop')) {
+      badges.add({
+        'icon': Icons.desktop_windows_rounded,
+        'label': 'Desktop',
+        'color': const Color(0xFF60A5FA),
+      });
+    }
+    if (game.hasVideo) {
+      badges.add({
+        'icon': Icons.play_circle_rounded,
+        'label': 'Video',
+        'color': const Color(0xFFEC4899),
+      });
+    }
+    if (game.hasPurchases) {
+      badges.add({
+        'icon': Icons.diamond_rounded,
+        'label': 'In-App',
+        'color': const Color(0xFFF59E0B),
+      });
+    }
+
+    if (badges.isEmpty) return const SizedBox.shrink();
 
     return Wrap(
       spacing: 8,
       runSpacing: 8,
-      children: badges
-          .map(
-            (b) => Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF16162A),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFF2D2D50), width: 1),
+      children: badges.map((b) {
+        final color = b['color'] as Color;
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.10),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: color.withOpacity(0.35), width: 1),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(b['icon'] as IconData, color: color, size: 14),
+              const SizedBox(width: 5),
+              Text(
+                b['label'] as String,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              child: Text(
-                b,
-                style: const TextStyle(color: Colors.white70, fontSize: 11),
-              ),
-            ),
-          )
-          .toList(),
+            ],
+          ),
+        );
+      }).toList(),
     );
   }
 
-  // ─── PLAY BUTTON ──────────────────────────────────────────────────────────
-  Widget _buildPlayButton() {
+  // ─── ACTION ROW: Play + Share ──────────────────────────────────────────────
+  Widget _buildActionRow() {
     return Row(
       children: [
-        // Main play button
+        // ── PLAY button (shows interstitial ad then navigates) ────────────
         Expanded(
           child: SizedBox(
             height: 52,
             child: ElevatedButton(
-              onPressed: () => Get.to(
-                () => GamePlayerView(game: game),
-                transition: Transition.downToUp,
-                duration: const Duration(milliseconds: 300),
-              ),
+              onPressed: _onPlayTapped,
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF7C3AED),
                 shape: RoundedRectangleBorder(
@@ -293,46 +382,29 @@ class GameDetailView extends StatelessWidget {
             ),
           ),
         ),
+
         const SizedBox(width: 10),
-        // Favorite toggle button (beside play)
-        Obx(() {
-          final isFav = FavoritesService.to.isFavorite(game.id);
-          return GestureDetector(
-            onTap: () => FavoritesService.to.toggle(game),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: isFav
-                    ? const Color(0xFFEC4899).withOpacity(0.15)
-                    : const Color(0xFF16162A),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isFav
-                      ? const Color(0xFFEC4899).withOpacity(0.6)
-                      : const Color(0xFF2D2D50),
-                  width: 1.5,
-                ),
-              ),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                transitionBuilder: (child, anim) =>
-                    ScaleTransition(scale: anim, child: child),
-                child: Icon(
-                  isFav
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                  key: ValueKey(isFav),
-                  color: isFav
-                      ? const Color(0xFFEC4899)
-                      : const Color(0xFF8888AA),
-                  size: 22,
-                ),
+
+        // ── SHARE button ─────────────────────────────────────────────────
+        GestureDetector(
+          onTap: _shareGame,
+          child: Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: const Color(0xFF16162A),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFF2D2D50), width: 1.5),
+            ),
+            child: const Center(
+              child: Icon(
+                Icons.share_rounded,
+                color: Color(0xFF8888AA),
+                size: 22,
               ),
             ),
-          );
-        }),
+          ),
+        ),
       ],
     );
   }
@@ -396,116 +468,6 @@ class GameDetailView extends StatelessWidget {
             ),
           )
           .toList(),
-    );
-  }
-
-  // ─── INFO GRID ────────────────────────────────────────────────────────────
-  Widget _buildInfoGrid() {
-    final items = [
-      {
-        'label': 'In-App Purchases',
-        'value': game.hasPurchases ? 'Yes' : 'No',
-        'icon': '💳',
-      },
-      {
-        'label': 'Languages',
-        'value': game.supportedLanguages.map((l) => l.split('-')[0]).join(', '),
-        'icon': '🌍',
-      },
-      {
-        'label': 'Platforms',
-        'value': game.mobileReady.length > 2
-            ? 'All'
-            : game.mobileReady.map((m) => m.replaceAll('For ', '')).join(', '),
-        'icon': '📲',
-      },
-      {
-        'label': 'Orientation',
-        'value': game.horizontal && game.vertical
-            ? 'Both'
-            : game.horizontal
-            ? 'Landscape'
-            : 'Portrait',
-        'icon': '🔄',
-      },
-    ];
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFF111120),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF1E1E2E)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Game Info',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 12),
-          GridView.count(
-            crossAxisCount: 2,
-            childAspectRatio: 2.8,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            children: items
-                .map(
-                  (item) => Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF16162A),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      children: [
-                        Text(
-                          item['icon']!,
-                          style: const TextStyle(fontSize: 16),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                item['label']!,
-                                style: const TextStyle(
-                                  color: Color(0xFF6666AA),
-                                  fontSize: 9,
-                                ),
-                              ),
-                              Text(
-                                item['value']!,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-        ],
-      ),
     );
   }
 }

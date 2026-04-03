@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../../routes/app_pages.dart' show Routes;
-import '../../splash/controllers/splash_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../../routes/app_pages.dart';
 
 class OnboardingController extends GetxController {
   final pageController = PageController();
@@ -10,15 +10,24 @@ class OnboardingController extends GetxController {
   void onPageChanged(int index) => currentPage.value = index;
 
   void next() async {
-    if (currentPage.value < 3) {
+    if (currentPage.value < 2) {
       pageController.nextPage(
         duration: const Duration(milliseconds: 400),
         curve: Curves.easeInOut,
       );
+    } else {
+      completeOnboarding();
     }
   }
 
-  void skip() => Get.offAllNamed(Routes.HOME);
+  void skip() => completeOnboarding();
+
+  void completeOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('first_time', false);
+
+    Get.offAllNamed(Routes.HOME);
+  }
 
   @override
   void onClose() {

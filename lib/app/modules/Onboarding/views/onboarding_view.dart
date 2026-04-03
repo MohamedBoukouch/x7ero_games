@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:x7ero_games/app/modules/Onboarding/pages/first_splash_view.dart';
 import 'package:x7ero_games/app/modules/Onboarding/pages/splash_notification_screen.dart';
 import 'package:x7ero_games/app/modules/Onboarding/pages/splash_welcome_screen.dart';
 

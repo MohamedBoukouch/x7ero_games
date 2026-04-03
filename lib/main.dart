@@ -1,19 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:x7ero_games/app/data/ads/adsmanager.dart';
 import 'package:x7ero_games/app/modules/home/pages/favorites_service.dart';
 import 'app/routes/app_pages.dart';
 import 'package:timezone/data/latest.dart' as tz;
-import 'package:timezone/timezone.dart' as tz;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await MobileAds.instance.initialize();
+
   tz.initializeTimeZones();
-  // Register FavoritesService as a singleton before the app starts
+
+  // ✅ Favorites
   await Get.putAsync<FavoritesService>(
     () => FavoritesService().init(),
     permanent: true,
   );
+
+  // ✅ AdsManager (🔥 THIS WAS MISSING)
+  await Get.putAsync<AdsManager>(() => AdsManager().init(), permanent: true);
 
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
@@ -27,6 +35,7 @@ Future<void> main() async {
       title: 'X7ERO Games',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
+        fontFamily: 'ComicRelief',
         brightness: Brightness.dark,
         scaffoldBackgroundColor: const Color(0xFF0D0D14),
         colorScheme: const ColorScheme.dark(
@@ -40,8 +49,6 @@ Future<void> main() async {
           elevation: 0,
           iconTheme: IconThemeData(color: Colors.white),
         ),
-        splashColor: Colors.transparent,
-        highlightColor: Colors.white10,
       ),
       initialRoute: AppPages.INITIAL,
       getPages: AppPages.routes,

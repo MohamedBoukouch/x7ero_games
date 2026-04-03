@@ -6,26 +6,6 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
-/// ─────────────────────────────────────────────────────────────────────────
-/// SETUP — pubspec.yaml:
-///   flutter_local_notifications: ^18.0.0
-///   permission_handler: ^11.3.0
-///   shared_preferences: ^2.2.0   ← already in your project
-///
-/// AndroidManifest.xml (inside <manifest>):
-///   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-///   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
-///   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-///
-/// LOGIC:
-///   User installs at 2:00 PM
-///   → Notification 1 at 7:00 PM   (2PM + 5h)
-///   → Notification 2 at 12:00 AM  (2PM + 10h)
-///   → Notification 3 at 5:00 AM   (2PM + 15h)
-///   ... and so on every 5 hours for 20 notifications (~4 days)
-///   No timezone package needed — uses DateTime.now() at install moment
-/// ─────────────────────────────────────────────────────────────────────────
-
 // ── Notification Service ─────────────────────────────────────────────────────
 class NotificationService {
   static final NotificationService _instance = NotificationService._();
@@ -37,7 +17,6 @@ class NotificationService {
 
   static const String _scheduledKey = 'notifications_scheduled';
 
-  // Professional marketing messages — title + body pairs
   static const List<Map<String, String>> _messages = [
     {
       'title': '🎮 Your games are waiting!',
@@ -104,20 +83,16 @@ class NotificationService {
     );
   }
 
-  /// Request permission → if granted, schedule notifications every 5h from NOW
   Future<bool> requestAndSchedule() async {
-    // Avoid double-scheduling if user comes back to this screen
     final prefs = await SharedPreferences.getInstance();
     final alreadyScheduled = prefs.getBool(_scheduledKey) ?? false;
     if (alreadyScheduled) return true;
 
-    // ── Android 13+ notification permission ──────────────────────────────
     if (GetPlatform.isAndroid) {
       final status = await Permission.notification.request();
       if (status.isDenied || status.isPermanentlyDenied) return false;
     }
 
-    // ── iOS permission ────────────────────────────────────────────────────
     if (GetPlatform.isIOS) {
       final granted = await _plugin
           .resolvePlatformSpecificImplementation<
@@ -127,25 +102,20 @@ class NotificationService {
       if (granted != true) return false;
     }
 
-    // Permission granted — schedule now
     await _scheduleEvery5Hours();
     await prefs.setBool(_scheduledKey, true);
     return true;
   }
 
-  /// Schedules 20 notifications:
-  ///   installTime + 5h, installTime + 10h, ..., installTime + 100h
   Future<void> _scheduleEvery5Hours() async {
     await _plugin.cancelAll();
 
-    final installTime = DateTime.now(); // exact moment user tapped "Enable"
+    final installTime = DateTime.now();
     final rng = Random();
-    const int total = 20; // 20 × 5h = 100h ≈ 4 days of re-engagement
+    const int total = 20;
 
     for (int i = 1; i <= total; i++) {
       final scheduledAt = installTime.add(Duration(hours: 5 * i));
-
-      // Rotate through messages, pick randomly within each cycle
       final msg = _messages[rng.nextInt(_messages.length)];
 
       await _plugin.zonedSchedule(
@@ -163,7 +133,7 @@ class NotificationService {
           ),
           iOS: const DarwinNotificationDetails(),
         ),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
     }
   }
@@ -180,14 +150,14 @@ class SplashNotificationScreen extends StatefulWidget {
 
 class _SplashNotificationScreenState extends State<SplashNotificationScreen>
     with TickerProviderStateMixin {
-  late AnimationController _bellController;
+  late AnimationController _iconController;
   late AnimationController _contentController;
   late AnimationController _buttonController;
   late AnimationController _pulseController;
   late AnimationController _ringController;
 
-  late Animation<double> _bellBounce;
-  late Animation<double> _bellSwing;
+  late Animation<double> _iconBounce;
+  late Animation<double> _iconSwing;
   late Animation<double> _contentFade;
   late Animation<Offset> _contentSlide;
   late Animation<double> _buttonScale;
@@ -201,7 +171,7 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
   void initState() {
     super.initState();
 
-    _bellController = AnimationController(
+    _iconController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1000),
     );
@@ -219,14 +189,14 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
     )..repeat(reverse: true);
     _ringController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1600),
+      duration: const Duration(milliseconds: 1800),
     )..repeat();
 
-    _bellBounce = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _bellController, curve: Curves.elasticOut),
+    _iconBounce = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _iconController, curve: Curves.elasticOut),
     );
 
-    _bellSwing = Tween<double>(begin: -0.07, end: 0.07).animate(
+    _iconSwing = Tween<double>(begin: -0.06, end: 0.06).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
 
@@ -246,21 +216,20 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
       CurvedAnimation(parent: _buttonController, curve: Curves.elasticOut),
     );
 
-    _pulse = Tween<double>(begin: 1.0, end: 1.07).animate(
+    _pulse = Tween<double>(begin: 1.0, end: 1.06).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
 
     _ringExpand = Tween<double>(
-      begin: 0.5,
-      end: 1.5,
+      begin: 0.4,
+      end: 1.6,
     ).animate(CurvedAnimation(parent: _ringController, curve: Curves.easeOut));
     _ringFade = Tween<double>(
-      begin: 0.6,
+      begin: 0.5,
       end: 0.0,
     ).animate(CurvedAnimation(parent: _ringController, curve: Curves.easeOut));
 
-    // Staggered entrance
-    _bellController.forward();
+    _iconController.forward();
     Future.delayed(const Duration(milliseconds: 500), () {
       if (mounted) _contentController.forward();
     });
@@ -271,7 +240,7 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
 
   @override
   void dispose() {
-    _bellController.dispose();
+    _iconController.dispose();
     _contentController.dispose();
     _buttonController.dispose();
     _pulseController.dispose();
@@ -283,11 +252,15 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
     setState(() => _isLoading = true);
     final svc = NotificationService();
     await svc.initialize();
-    await svc.requestAndSchedule();
+    try {
+      await svc.requestAndSchedule();
+    } catch (e) {
+      debugPrint('Notification error: $e');
+    }
     _goHome();
   }
 
-  void _goHome() => Get.offAllNamed('/home'); // ← adjust to your route
+  void _goHome() => Get.offAllNamed('/home');
 
   @override
   Widget build(BuildContext context) {
@@ -303,10 +276,10 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: RadialGradient(
-                  center: const Alignment(0, -0.45),
-                  radius: 0.95,
+                  center: const Alignment(0, -0.5),
+                  radius: 1.0,
                   colors: [
-                    const Color(0xFF3B1A6E).withOpacity(0.65),
+                    const Color(0xFF3B1A6E).withOpacity(0.6),
                     const Color(0xFF07060F),
                   ],
                 ),
@@ -314,25 +287,25 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
             ),
           ),
 
-          // ── Expanding ring ─────────────────────────────────────────────
+          // ── Pulse ring 1 ───────────────────────────────────────────────
           Positioned(
-            top: size.height * 0.11,
+            top: size.height * 0.09,
             left: 0,
             right: 0,
             child: AnimatedBuilder(
               animation: _ringController,
               builder: (ctx, _) => Center(
                 child: Opacity(
-                  opacity: _ringFade.value,
+                  opacity: _ringFade.value.clamp(0.0, 1.0),
                   child: Transform.scale(
                     scale: _ringExpand.value,
                     child: Container(
-                      width: 220,
-                      height: 220,
+                      width: 230,
+                      height: 230,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: const Color(0xFFD97706).withOpacity(0.5),
+                          color: const Color(0xFF7C3AED).withOpacity(0.5),
                           width: 2,
                         ),
                       ),
@@ -343,18 +316,72 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
             ),
           ),
 
-          // ── Bell ──────────────────────────────────────────────────────
+          // ── Pulse ring 2 (offset by half cycle) ───────────────────────
           Positioned(
-            top: size.height * 0.11,
+            top: size.height * 0.09,
+            left: 0,
+            right: 0,
+            child: AnimatedBuilder(
+              animation: _ringController,
+              builder: (ctx, _) {
+                final t = (_ringController.value + 0.5) % 1.0;
+                final expand = 0.4 + t * 1.2;
+                final fade = (1.0 - t) * 0.4;
+                return Center(
+                  child: Opacity(
+                    opacity: fade.clamp(0.0, 1.0),
+                    child: Transform.scale(
+                      scale: expand,
+                      child: Container(
+                        width: 230,
+                        height: 230,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFFA855F7).withOpacity(0.35),
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+
+          // ── 3D PNG icon (bounces in + gentle swing + pulse) ────────────
+          Positioned(
+            top: size.height * 0.09,
             left: 0,
             right: 0,
             child: ScaleTransition(
-              scale: _bellBounce,
+              scale: _iconBounce,
               child: AnimatedBuilder(
-                animation: _bellSwing,
+                animation: _iconSwing,
                 builder: (ctx, child) =>
-                    Transform.rotate(angle: _bellSwing.value, child: child),
-                child: Center(child: _buildBell()),
+                    Transform.rotate(angle: _iconSwing.value, child: child),
+                child: AnimatedBuilder(
+                  animation: _pulse,
+                  builder: (ctx, child) =>
+                      Transform.scale(scale: _pulse.value, child: child),
+                  child: Center(
+                    child: SizedBox(
+                      width: 300,
+                      height: 300,
+                      child: Image.asset(
+                        'assets/notification_icon.png',
+                        // ──────────────────────────────────────────────────
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.notifications_rounded,
+                          color: Color(0xFFFBBF24),
+                          size: 200,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -373,6 +400,7 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      // Headline
                       const Text(
                         'Stay in the loop',
                         style: TextStyle(
@@ -394,10 +422,12 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
                         ),
                         textAlign: TextAlign.center,
                       ),
+                      const SizedBox(height: 24),
 
+                      // Pills
                       const SizedBox(height: 32),
 
-                      // ── Enable button ──────────────────────────────────
+                      // Enable button
                       ScaleTransition(
                         scale: _buttonScale,
                         child: GestureDetector(
@@ -469,7 +499,7 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
                       ),
                       const SizedBox(height: 14),
 
-                      // ── Skip ───────────────────────────────────────────
+                      // Skip
                       GestureDetector(
                         onTap: _goHome,
                         child: const Padding(
@@ -487,74 +517,6 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
                     ],
                   ),
                 ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBell() {
-    return AnimatedBuilder(
-      animation: _pulse,
-      builder: (ctx, child) =>
-          Transform.scale(scale: _pulse.value, child: child),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Outer glow
-          Container(
-            width: 200,
-            height: 200,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  const Color(0xFFD97706).withOpacity(0.18),
-                  Colors.transparent,
-                ],
-              ),
-            ),
-          ),
-          // Bell body
-          Container(
-            width: 130,
-            height: 130,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const RadialGradient(
-                center: Alignment(-0.35, -0.35),
-                colors: [
-                  Color(0xFFFBBF24),
-                  Color(0xFFD97706),
-                  Color(0xFF92400E),
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFD97706).withOpacity(0.45),
-                  blurRadius: 35,
-                  spreadRadius: 6,
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.notifications_rounded,
-              color: Color(0xFFFEF3C7),
-              size: 66,
-            ),
-          ),
-          // Shiny highlight
-          Positioned(
-            top: 30,
-            left: 54,
-            child: Container(
-              width: 18,
-              height: 10,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.3),
-                borderRadius: BorderRadius.circular(10),
               ),
             ),
           ),
