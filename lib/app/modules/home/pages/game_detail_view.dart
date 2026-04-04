@@ -10,7 +10,6 @@ class GameDetailView extends StatelessWidget {
   final GameModel game;
   const GameDetailView({super.key, required this.game});
 
-  // ── Share helper ──────────────────────────────────────────────────────────
   void _shareGame() {
     final text =
         '🎮 Check out "${game.title}" on X7ERO Games!\n${game.playgamaGameUrl}';
@@ -28,7 +27,7 @@ class GameDetailView extends StatelessWidget {
     );
   }
 
-  // ── Play with interstitial ─────────────────────────────────────────────────
+  // ── Play: show interstitial first, then open player ───────────────────────
   void _onPlayTapped() {
     AdsManager.to.showInterstitialThen(() {
       Get.to(
@@ -66,8 +65,6 @@ class GameDetailView extends StatelessWidget {
                     const SizedBox(height: 20),
                   ],
                   if (game.howToPlayText.isNotEmpty) ...[
-                    _buildSectionTitle('How to Play'),
-                    const SizedBox(height: 8),
                     _buildTextBlock(game.howToPlayText),
                     const SizedBox(height: 20),
                   ],
@@ -87,7 +84,6 @@ class GameDetailView extends StatelessWidget {
     );
   }
 
-  // ─── HERO ─────────────────────────────────────────────────────────────────
   SliverAppBar _buildHero() {
     return SliverAppBar(
       backgroundColor: const Color(0xFF0D0D14),
@@ -109,7 +105,6 @@ class GameDetailView extends StatelessWidget {
         ),
       ),
       actions: [
-        // ── Dynamic favourite heart (top-right hero) ──────────────────────
         Obx(() {
           final isFav = FavoritesService.to.isFavorite(game.id);
           return GestureDetector(
@@ -200,7 +195,6 @@ class GameDetailView extends StatelessWidget {
     ),
   );
 
-  // ─── TITLE ROW ────────────────────────────────────────────────────────────
   Widget _buildTitleRow() {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,9 +261,7 @@ class GameDetailView extends StatelessWidget {
 
   Widget _thumbShimmer() => Container(color: const Color(0xFF1A1A2E));
 
-  // ─── PLATFORM BADGES — Flutter Icons ──────────────────────────────────────
   Widget _buildPlatformBadges() {
-    // Each badge: { icon: IconData, label: String, color: Color }
     final badges = <Map<String, dynamic>>[];
 
     if (game.mobileReady.contains('For Android')) {
@@ -342,11 +334,9 @@ class GameDetailView extends StatelessWidget {
     );
   }
 
-  // ─── ACTION ROW: Play + Share ──────────────────────────────────────────────
   Widget _buildActionRow() {
     return Row(
       children: [
-        // ── PLAY button (shows interstitial ad then navigates) ────────────
         Expanded(
           child: SizedBox(
             height: 52,
@@ -382,10 +372,7 @@ class GameDetailView extends StatelessWidget {
             ),
           ),
         ),
-
         const SizedBox(width: 10),
-
-        // ── SHARE button ─────────────────────────────────────────────────
         GestureDetector(
           onTap: _shareGame,
           child: Container(
@@ -409,7 +396,6 @@ class GameDetailView extends StatelessWidget {
     );
   }
 
-  // ─── SECTION TITLE ────────────────────────────────────────────────────────
   Widget _buildSectionTitle(String title) {
     return Text(
       title,
@@ -421,7 +407,6 @@ class GameDetailView extends StatelessWidget {
     );
   }
 
-  // ─── TEXT BLOCK ───────────────────────────────────────────────────────────
   Widget _buildTextBlock(String text) {
     return Container(
       padding: const EdgeInsets.all(14),
@@ -441,7 +426,6 @@ class GameDetailView extends StatelessWidget {
     );
   }
 
-  // ─── GENRE TAGS ───────────────────────────────────────────────────────────
   Widget _buildGenreTags() {
     return Wrap(
       spacing: 8,

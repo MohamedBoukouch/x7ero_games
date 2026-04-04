@@ -9,18 +9,23 @@ import 'package:timezone/data/latest.dart' as tz;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  await MobileAds.instance.initialize();
-
   tz.initializeTimeZones();
 
-  // ✅ Favorites
+  // Mark device as test first
+  await MobileAds.instance.updateRequestConfiguration(
+    RequestConfiguration(testDeviceIds: ['6877926149710223']),
+  );
+
+  // Initialize MobileAds
+  await MobileAds.instance.initialize();
+
+  // Favorites service
   await Get.putAsync<FavoritesService>(
     () => FavoritesService().init(),
     permanent: true,
   );
 
-  // ✅ AdsManager (🔥 THIS WAS MISSING)
+  // Ads manager
   await Get.putAsync<AdsManager>(() => AdsManager().init(), permanent: true);
 
   SystemChrome.setSystemUIOverlayStyle(

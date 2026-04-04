@@ -3,14 +3,18 @@
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>
             <certificates src="system" />
-            <certificates src="user" />
         </trust-anchors>
     </base-config>
 
-    <!-- Allow all HTTPS to playgama CDN (images + game URLs) -->
+    <!-- AdMob / Google Ads domains — must be reachable -->
     <domain-config cleartextTrafficPermitted="false">
-        <domain includeSubdomains="true">playgama.com</domain>
-        <domain includeSubdomains="true">cdn-cgi.imagedelivery.net</domain>
+        <domain includeSubdomains="true">doubleclick.net</domain>
+        <domain includeSubdomains="true">googlesyndication.com</domain>
+        <domain includeSubdomains="true">googleadservices.com</domain>
+        <domain includeSubdomains="true">admob.com</domain>
+        <domain includeSubdomains="true">google.com</domain>
+        <domain includeSubdomains="true">googleapis.com</domain>
+        <domain includeSubdomains="true">gstatic.com</domain>
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

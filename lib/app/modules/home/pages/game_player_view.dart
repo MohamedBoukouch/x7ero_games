@@ -98,7 +98,6 @@ class _GamePlayerViewState extends State<GamePlayerView> {
         _buildTopBar(),
         _buildProgressBar(),
         Expanded(child: _buildWebView()),
-        _buildBottomBar(),
       ],
     );
   }
@@ -219,15 +218,7 @@ class _GamePlayerViewState extends State<GamePlayerView> {
               size: 22,
             ),
           ),
-          // Fullscreen
-          IconButton(
-            onPressed: _toggleFullscreen,
-            icon: const Icon(
-              Icons.fullscreen_rounded,
-              color: Colors.white70,
-              size: 22,
-            ),
-          ),
+
           const SizedBox(width: 4),
         ],
       ),
@@ -343,52 +334,6 @@ class _GamePlayerViewState extends State<GamePlayerView> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  // ─── BOTTOM BAR ───────────────────────────────────────────────────────────
-  Widget _buildBottomBar() {
-    return Container(
-      height: 52 + MediaQuery.of(context).padding.bottom,
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom),
-      decoration: const BoxDecoration(
-        color: Color(0xFF0D0D14),
-        border: Border(top: BorderSide(color: Color(0xFF1E1E2E))),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _bottomAction(
-            icon: Icons.arrow_back_ios_new_rounded,
-            label: 'Back',
-            onTap: () => _webController.goBack(),
-          ),
-          _bottomAction(
-            icon: Icons.arrow_forward_ios_rounded,
-            label: 'Forward',
-            onTap: () => _webController.goForward(),
-          ),
-          _bottomAction(
-            icon: Icons.refresh_rounded,
-            label: 'Restart',
-            onTap: () {
-              _webController.reload();
-              _isLoading.value = true;
-            },
-          ),
-          _bottomAction(
-            icon: Icons.fullscreen_rounded,
-            label: 'Fullscreen',
-            onTap: _toggleFullscreen,
-          ),
-          _bottomAction(
-            icon: Icons.close_rounded,
-            label: 'Exit',
-            onTap: () => Get.back(),
-            isRed: true,
-          ),
-        ],
       ),
     );
   }

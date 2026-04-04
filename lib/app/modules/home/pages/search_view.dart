@@ -542,7 +542,11 @@ class _CategoryListTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Center(
-                child: Text(icon, style: const TextStyle(fontSize: 18)),
+                child: Image.asset(
+                  "assets/icons/$icon.png",
+                  width: 20,
+                  height: 20,
+                ),
               ),
             ),
             const SizedBox(width: 14),

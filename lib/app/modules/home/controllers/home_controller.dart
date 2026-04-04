@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:internet_connection_checker/internet_connection_checker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:x7ero_games/app/modules/home/GameModel.dart';
 import 'package:x7ero_games/app/modules/home/pages/favorites_service.dart';
@@ -10,21 +12,22 @@ class HomeController extends GetxController {
   final RxList<GameModel> featuredGames = <GameModel>[].obs;
   final RxList<GameModel> recentlyPlayed = <GameModel>[].obs;
   final RxBool isLoading = true.obs;
+  final RxBool noInternet = false.obs;
 
   // Category grid items
   final List<Map<String, dynamic>> categories = [
-    {'label': 'Action', 'icon': '⚡'},
-    {'label': 'Adventure', 'icon': '🧭'},
-    {'label': 'Puzzle', 'icon': '🧩'},
-    {'label': 'Racing', 'icon': '🏎️'},
-    {'label': 'Sports', 'icon': '⚽'},
-    {'label': 'Girls', 'icon': '👗'},
-    {'label': 'Simulation', 'icon': '🏙️'},
-    {'label': 'Horror', 'icon': '👻'},
-    {'label': 'Shooting', 'icon': '🎯'},
-    {'label': 'Idle', 'icon': '💰'},
-    {'label': 'Fighting', 'icon': '🥊'},
-    {'label': 'Casual', 'icon': '🎈'},
+    {'label': 'Action', 'icon': 'action'},
+    {'label': 'Adventure', 'icon': 'adventure'},
+    {'label': 'Puzzle', 'icon': 'puzzle'},
+    {'label': 'Racing', 'icon': 'racing'},
+    {'label': 'Sports', 'icon': 'sports'},
+    {'label': 'Girls', 'icon': 'girls'},
+    {'label': 'Simulation', 'icon': 'simulation'},
+    {'label': 'Horror', 'icon': 'horror'},
+    {'label': 'Shooting', 'icon': 'shooting'},
+    {'label': 'Idle', 'icon': 'idle'},
+    {'label': 'Fighting', 'icon': 'fighting'},
+    {'label': 'Casual', 'icon': 'casual'},
   ];
 
   // Genre rows shown on home
@@ -41,6 +44,20 @@ class HomeController extends GetxController {
   void onInit() {
     super.onInit();
     loadGames();
+    _checkInternet();
+    _listenInternet();
+  }
+
+  Future<void> _checkInternet() async {
+    bool hasInternet = await InternetConnectionChecker().hasConnection;
+    noInternet.value = !hasInternet;
+  }
+
+  void _listenInternet() {
+    InternetConnectionChecker().onStatusChange.listen((status) {
+      final hasInternet = status == InternetConnectionStatus.connected;
+      noInternet.value = !hasInternet;
+    });
   }
 
   Future<void> loadGames() async {

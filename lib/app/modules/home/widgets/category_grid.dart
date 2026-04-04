@@ -37,7 +37,11 @@ class CategoryGrid extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(cat['icon'], style: const TextStyle(fontSize: 28)),
+                  Image.asset(
+                    'assets/icons/${cat['icon']}.png',
+                    width: 32,
+                    height: 32,
+                  ),
                   const SizedBox(height: 6),
                   Text(
                     cat['label'],
