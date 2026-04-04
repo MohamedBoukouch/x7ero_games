@@ -19,10 +19,8 @@ class _FirstSplashViewState extends State<FirstSplashView> {
 
   void navigate() async {
     await Future.delayed(const Duration(seconds: 2));
-
     final prefs = await SharedPreferences.getInstance();
     bool isFirstTime = prefs.getBool('first_time') ?? true;
-
     if (isFirstTime) {
       Get.offAllNamed(Routes.ONBOARDING);
     } else {
@@ -33,10 +31,10 @@ class _FirstSplashViewState extends State<FirstSplashView> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF4B5EFC), // updated background
+      backgroundColor: const Color(0xFF4B5EFC),
       body: Center(
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(20), // 👈 change radius here
+          borderRadius: BorderRadius.circular(20),
           child: Image.asset(
             'assets/icon_app.png',
             width: 100,

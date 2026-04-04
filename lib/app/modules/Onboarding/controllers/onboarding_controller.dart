@@ -9,8 +9,9 @@ class OnboardingController extends GetxController {
 
   void onPageChanged(int index) => currentPage.value = index;
 
-  void next() async {
-    if (currentPage.value < 2) {
+  void next() {
+    if (currentPage.value < 1) {
+      // Move from welcome (0) to notification (1)
       pageController.nextPage(
         duration: const Duration(milliseconds: 400),
         curve: Curves.easeInOut,
@@ -25,7 +26,6 @@ class OnboardingController extends GetxController {
   void completeOnboarding() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('first_time', false);
-
     Get.offAllNamed(Routes.HOME);
   }
 

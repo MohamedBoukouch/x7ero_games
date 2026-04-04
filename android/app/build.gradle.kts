@@ -31,7 +31,7 @@ android {
         applicationId = "com.ait_daoud.x7ero_games"
         minSdk = flutter.minSdkVersion // replace flutter.minSdkVersion if missing
         targetSdk = 36
-        versionCode = 2
+        versionCode = 3
         versionName = "1.0.0"
     }
 

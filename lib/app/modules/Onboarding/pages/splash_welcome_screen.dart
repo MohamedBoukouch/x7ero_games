@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'splash_notification_screen.dart';
 
 class SplashWelcomeScreen extends StatefulWidget {
@@ -25,7 +26,6 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
   late Animation<double> _buttonScale;
   late Animation<double> _buttonFade;
 
-  // 12 random thumbnail URLs picked from games.json → images[0]
   List<String> _thumbnails = [];
   bool _jsonLoaded = false;
 
@@ -36,7 +36,6 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
     _loadRandomThumbnails();
   }
 
-  // ── Animations ─────────────────────────────────────────────────────────────
   void _setupAnimations() {
     _gridController = AnimationController(
       vsync: this,
@@ -80,31 +79,21 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
     });
   }
 
-  // ── Load 12 RANDOM images from games.json ──────────────────────────────────
-  // Structure: data['segments'][0]['hits'][i]['images'][0]
   Future<void> _loadRandomThumbnails() async {
     try {
       final String raw = await rootBundle.loadString('assets/games.json');
       final Map<String, dynamic> data = json.decode(raw);
-
       final hits = (data['segments'] as List)[0]['hits'] as List;
-
-      // Collect all games that have at least one image
       final allUrls = <String>[];
       for (final hit in hits) {
         final images = hit['images'];
         if (images is List && images.isNotEmpty) {
           final url = images[0];
-          if (url is String && url.isNotEmpty) {
-            allUrls.add(url);
-          }
+          if (url is String && url.isNotEmpty) allUrls.add(url);
         }
       }
-
-      // Shuffle and take 12 random ones
       allUrls.shuffle(Random());
       final picked = allUrls.take(12).toList();
-
       if (mounted) {
         setState(() {
           _thumbnails = picked;
@@ -113,7 +102,6 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
         _startAnimations();
       }
     } catch (_) {
-      // Fallback — empty placeholders so screen still shows
       if (mounted) {
         setState(() {
           _thumbnails = List.filled(12, '');
@@ -133,7 +121,17 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
     super.dispose();
   }
 
-  // ── Build ──────────────────────────────────────────────────────────────────
+  // ── THE ONLY CHANGE: save first_time = false before navigating ──────────────
+  Future<void> _onContinue() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('first_time', false);
+    Get.off(
+      () => const SplashNotificationScreen(),
+      transition: Transition.fadeIn,
+      duration: const Duration(milliseconds: 400),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
@@ -144,7 +142,6 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
       backgroundColor: const Color(0xFF0D0818),
       body: Stack(
         children: [
-          // ── Background radial glow ─────────────────────────────────────
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -161,7 +158,6 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
             ),
           ),
 
-          // ── Game grid — top 62% ────────────────────────────────────────
           Positioned(
             top: 0,
             left: 0,
@@ -169,12 +165,10 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
             height: size.height * 0.62,
             child: Stack(
               children: [
-                // Grid content
                 _jsonLoaded
                     ? FadeTransition(opacity: _gridFade, child: _buildGrid())
                     : _buildShimmerGrid(),
 
-                // Bottom fade overlay (grid → background)
                 Positioned(
                   bottom: 0,
                   left: 0,
@@ -195,7 +189,6 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
                   ),
                 ),
 
-                // Logo badge top-center
                 Positioned(
                   top: topPad + 16,
                   left: 0,
@@ -206,7 +199,6 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
             ),
           ),
 
-          // ── Bottom: headline + button ──────────────────────────────────
           Positioned(
             bottom: 0,
             left: 0,
@@ -220,7 +212,6 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Headline
                   SlideTransition(
                     position: _textSlide,
                     child: FadeTransition(
@@ -273,17 +264,12 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
                   ),
                   const SizedBox(height: 32),
 
-                  // Continue button with shimmer sweep
                   ScaleTransition(
                     scale: _buttonScale,
                     child: FadeTransition(
                       opacity: _buttonFade,
                       child: GestureDetector(
-                        onTap: () => Get.off(
-                          () => const SplashNotificationScreen(),
-                          transition: Transition.fadeIn,
-                          duration: const Duration(milliseconds: 400),
-                        ),
+                        onTap: _onContinue, // ← fixed here
                         child: AnimatedBuilder(
                           animation: _shimmerController,
                           builder: (_, child) => Container(
@@ -341,7 +327,6 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
     );
   }
 
-  // ── Real game grid ─────────────────────────────────────────────────────────
   Widget _buildGrid() {
     return GridView.builder(
       physics: const NeverScrollableScrollPhysics(),
@@ -377,7 +362,6 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
     );
   }
 
-  // ── Shimmer skeleton while JSON loads ─────────────────────────────────────
   Widget _buildShimmerGrid() {
     return GridView.builder(
       physics: const NeverScrollableScrollPhysics(),
@@ -405,13 +389,9 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen>
     ),
   );
 
-  // ── Logo badge ─────────────────────────────────────────────────────────────
-  Widget _buildLogoBadge() {
-    return Container();
-  }
+  Widget _buildLogoBadge() => Container();
 }
 
-// ── Shimmer animation box ──────────────────────────────────────────────────────
 class _ShimmerBox extends StatefulWidget {
   const _ShimmerBox();
 

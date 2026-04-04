@@ -195,11 +195,9 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
     _iconBounce = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(parent: _iconController, curve: Curves.elasticOut),
     );
-
     _iconSwing = Tween<double>(begin: -0.06, end: 0.06).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
-
     _contentFade = CurvedAnimation(
       parent: _contentController,
       curve: Curves.easeOut,
@@ -211,15 +209,12 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
             curve: Curves.easeOutCubic,
           ),
         );
-
     _buttonScale = Tween<double>(begin: 0.8, end: 1.0).animate(
       CurvedAnimation(parent: _buttonController, curve: Curves.elasticOut),
     );
-
     _pulse = Tween<double>(begin: 1.0, end: 1.06).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
-
     _ringExpand = Tween<double>(
       begin: 0.4,
       end: 1.6,
@@ -257,10 +252,15 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
     } catch (e) {
       debugPrint('Notification error: $e');
     }
-    _goHome();
+    await _goHome();
   }
 
-  void _goHome() => Get.offAllNamed('/home');
+  // ── THE ONLY CHANGE: save first_time = false before going home ──────────────
+  Future<void> _goHome() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('first_time', false);
+    Get.offAllNamed('/home');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -271,7 +271,6 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
       backgroundColor: const Color(0xFF07060F),
       body: Stack(
         children: [
-          // ── Background radial glow ─────────────────────────────────────
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -287,7 +286,6 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
             ),
           ),
 
-          // ── Pulse ring 1 ───────────────────────────────────────────────
           Positioned(
             top: size.height * 0.09,
             left: 0,
@@ -316,7 +314,6 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
             ),
           ),
 
-          // ── Pulse ring 2 (offset by half cycle) ───────────────────────
           Positioned(
             top: size.height * 0.09,
             left: 0,
@@ -350,7 +347,6 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
             ),
           ),
 
-          // ── 3D PNG icon (bounces in + gentle swing + pulse) ────────────
           Positioned(
             top: size.height * 0.09,
             left: 0,
@@ -371,7 +367,6 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
                       height: 300,
                       child: Image.asset(
                         'assets/notification_icon.png',
-                        // ──────────────────────────────────────────────────
                         fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => const Icon(
                           Icons.notifications_rounded,
@@ -386,7 +381,6 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
             ),
           ),
 
-          // ── Bottom content ─────────────────────────────────────────────
           Positioned(
             bottom: 0,
             left: 0,
@@ -400,7 +394,6 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Headline
                       const Text(
                         'Stay in the loop',
                         style: TextStyle(
@@ -423,11 +416,8 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 24),
-
-                      // Pills
                       const SizedBox(height: 32),
 
-                      // Enable button
                       ScaleTransition(
                         scale: _buttonScale,
                         child: GestureDetector(
@@ -499,9 +489,8 @@ class _SplashNotificationScreenState extends State<SplashNotificationScreen>
                       ),
                       const SizedBox(height: 14),
 
-                      // Skip
                       GestureDetector(
-                        onTap: _goHome,
+                        onTap: _isLoading ? null : _goHome,
                         child: const Padding(
                           padding: EdgeInsets.symmetric(vertical: 6),
                           child: Text(
