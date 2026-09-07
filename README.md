@@ -99,43 +99,12 @@ X7ero Games is publicly available on the Google Play Store.
 
 # 📸 Application Screenshots
 
-## 🏠 Home Screen
 
-<p align="center">
-  <img src="assets/screenshots/home.png" width="250" alt="X7ero Games Home Screen"/>
-</p>
-
-The home screen provides users with access to available games and allows them to quickly discover new content.
-
----
-
-## 🗂️ Game Categories
-
-<p align="center">
-  <img src="assets/screenshots/categories.png" width="250" alt="X7ero Games Categories"/>
-</p>
-
-Games are organized into categories to help users explore different types of games.
-
----
-
-## 🎮 Game Details
-
-<p align="center">
-  <img src="assets/screenshots/game-details.png" width="250" alt="X7ero Games Game Details"/>
-</p>
-
-The game details interface displays information about a selected game and provides an entry point to launch it.
-
----
-
-## 🕹️ Gameplay
-
-<p align="center">
-  <img src="assets/screenshots/gameplay.png" width="250" alt="X7ero Games Gameplay"/>
-</p>
-
-Users can launch and play the selected game through the application.
+  <img width="720" height="1320" alt="1" src="https://github.com/user-attachments/assets/51266a2c-1ea8-4cdf-88c7-b64d4da2a896" />
+  <img width="720" height="1320" alt="5" src="https://github.com/user-attachments/assets/4ac62595-9bc3-4dc8-9f81-b532dfa75246" />
+  <img width="720" height="1320" alt="4" src="https://github.com/user-attachments/assets/2ca52fa9-4e70-453c-aa8d-95c13642d2a7" />
+  <img width="720" height="1320" alt="3" src="https://github.com/user-attachments/assets/71dff6c0-2aed-4b77-affd-0df40515fe1b" />
+  <img width="720" height="1320" alt="2" src="https://github.com/user-attachments/assets/eb2bab1b-aaf8-4e1b-916f-fbbd3f28a160" />
 
 ---
 
